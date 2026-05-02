@@ -1,0 +1,9 @@
+opencv-python
+mediapipe
+cvzone
+numpy
+tensorflow
+pyttsx3
+SpeechRecognition
+pyaudio
+flask

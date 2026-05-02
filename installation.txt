@@ -1,0 +1,291 @@
+
+
+hand_gesture_to_text_voice/
+│
+├── dataset/
+│   ├── hello/
+│   ├── yes/
+│   └── no/
+│
+├── model/
+│   └── gesture_model.h5
+│
+├── src/
+│   ├── capture_images.py
+│   ├── train_model.py
+│   ├── predict_gesture.py
+│   ├── text_to_voice.py
+│   └── main.py
+│
+├── requirements.txt
+
+
+
+STEP 1:
+requirements.txt
+
+opencv-python
+mediapipe
+cvzone
+numpy
+tensorflow
+pyttsx3
+flask
+
+
+
+STEP 2:
+install all the libraries
+
+pip install -r requirements.txt
+
+
+
+STEP 3:
+
+src/capture_images.py
+
+import cv2
+import os
+
+gesture = input("Enter gesture name: ")  # hello / yes / no
+folder = f"../dataset/{gesture}"
+os.makedirs(folder, exist_ok=True)
+
+cap = cv2.VideoCapture(0)
+count = 0
+
+print("Press 's' to save image | 'q' to quit")
+
+while True:
+    success, img = cap.read()
+    cv2.imshow("Capture Gesture", img)
+
+    key = cv2.waitKey(1)
+
+    if key == ord('s'):
+        cv2.imwrite(f"{folder}/{count}.jpg", img)
+        print(f"Saved image {count}")
+        count += 1
+
+    if key == ord('q') or count == 200:
+        break
+
+cap.release()
+cv2.destroyAllWindows()
+
+
+
+
+STEP 4:
+
+RUN 
+
+python capture_images.py
+
+
+STEP 5:
+
+Run 3 times
+
+hello → 200 images
+
+yes → 200 images
+
+no → 200 images
+
+
+1️⃣ Show same hand sign
+2️⃣ Keep hand inside camera
+3️⃣ Press S → image saved
+4️⃣ Capture 200 images
+5️⃣ Press Q to exit
+
+
+STEP 6:
+TRAIN HAND GESTURE MODEL
+
+Inside your main project folder, create model folder
+
+
+STEP 7:
+
+in src folder
+
+src/train_model.py
+
+
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense
+from tensorflow.keras.preprocessing.image import ImageDataGenerator
+
+# Prepare image data
+datagen = ImageDataGenerator(rescale=1./255)
+
+train_data = datagen.flow_from_directory(
+    "../dataset",
+    target_size=(64, 64),
+    batch_size=16,
+    class_mode="categorical"
+)
+
+# Build CNN model
+model = Sequential([
+    Conv2D(32, (3,3), activation="relu", input_shape=(64,64,3)),
+    MaxPooling2D(),
+    Conv2D(64, (3,3), activation="relu"),
+    MaxPooling2D(),
+    Flatten(),
+    Dense(128, activation="relu"),
+    Dense(train_data.num_classes, activation="softmax")
+])
+
+# Compile model
+model.compile(
+    optimizer="adam",
+    loss="categorical_crossentropy",
+    metrics=["accuracy"]
+)
+
+# Train model
+model.fit(train_data, epochs=10)
+
+# Save model
+model.save("../model/gesture_model.h5")
+
+print("✅ Model training completed and saved")
+
+
+
+
+STEP 8:
+
+RUN TRAINING
+
+python train_model.py
+
+
+
+after executed , below h5 file will be created in model folder 
+
+model/
+ └── gesture_model.h5
+
+
+
+STEP 8:
+predict_gesture.py
+
+import cv2
+import numpy as np
+from tensorflow.keras.models import load_model
+
+# Load trained model
+model = load_model("../model/gesture_model.h5")
+
+# IMPORTANT: order must match folder names
+labels = ["hello", "no", "yes"]
+
+def predict_gesture(frame):
+    img = cv2.resize(frame, (64, 64))
+    img = img / 255.0
+    img = np.expand_dims(img, axis=0)
+
+    prediction = model.predict(img)
+    index = np.argmax(prediction)
+    return labels[index]
+
+
+
+STEP 9:
+
+text_to_voice.py
+
+import pyttsx3
+
+engine = pyttsx3.init()
+
+def speak(text):
+    engine.say(text)
+    engine.runAndWait()
+
+
+
+STEP 10
+
+
+main.py
+
+import cv2
+from predict_gesture import predict_gesture
+from text_to_voice import speak
+
+cap = cv2.VideoCapture(0)
+last_gesture = ""
+
+print("Show hand gesture to camera")
+print("Press Q to quit")
+
+while True:
+    success, frame = cap.read()
+    if not success:
+        break
+
+    gesture = predict_gesture(frame)
+
+    if gesture != last_gesture:
+        speak(gesture)
+        last_gesture = gesture
+
+    cv2.putText(frame, f"Gesture: {gesture}",
+                (30, 50),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1,
+                (0, 255, 0),
+                2)
+
+    cv2.imshow("Hand Gesture to Text & Voice", frame)
+
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+cap.release()
+cv2.destroyAllWindows()
+
+
+
+STEP 11:
+
+
+RUN FINAL PROJECT
+
+python main.py
+
+
+
+
+**********
+
+updated;
+
+
+hand_gesture_to_text_voice/
+│
+├── dataset/
+│   ├── hello/
+│   ├── yes/
+│   └── no/
+│
+├── gestures_display/
+│   ├── hello.jpg
+│   ├── yes.jpg
+│   └── no.jpg
+│
+├── model/
+│   └── gesture_model.h5
+│
+├── src/
+│   ├── voice_to_text.py
+│   ├── show_gesture.py
+│   └── voice_to_gesture.py
